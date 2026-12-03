@@ -48,9 +48,23 @@ object PauseEffects {
         return fx
     }
 
-    /** Applies (or clears) the pause effect on the player view. No-op below API 31. */
+    /** Set when this device rejected an effect: the effect is skipped for the rest of the session
+     *  instead of risking the pause key closing the app on a TV whose driver can't apply one. */
+    @Volatile private var platformFailed = false
+
+    /** Applies (or clears) the pause effect on the player view. No-op below API 31. A device that
+     *  throws applying an effect loses the effect for the session, never the app. */
     fun applyTo(view: PlayerView, paused: Boolean, s: State) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        view.setRenderEffect(renderEffect(s, paused))
+        if (platformFailed) {
+            runCatching { view.setRenderEffect(null) }
+            return
+        }
+        try {
+            view.setRenderEffect(renderEffect(s, paused))
+        } catch (_: Throwable) {
+            platformFailed = true
+            runCatching { view.setRenderEffect(null) }
+        }
     }
 }

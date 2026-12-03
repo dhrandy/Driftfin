@@ -126,6 +126,20 @@ object PlayerKeys {
         fun reset() { openArmed = false; exitArmedKey = null }
     }
 
+    /**
+     * What the player's key handler does with a key release: an armed cast-strip action (Open/Consume)
+     * wins; otherwise an OK/Enter release is swallowed. The press that paused or resumed was already
+     * handled here, and a release left to bubble can fire a click on any focused element that acts on
+     * Enter releases (the leak the cast strip's arm-on-press exists for). Direction and Back releases
+     * keep bubbling as before.
+     */
+    fun swallowRelease(keyCode: Int, step: CastStep?): Boolean = when (step) {
+        CastStep.Open, CastStep.Consume -> true
+        else -> keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            keyCode == KeyEvent.KEYCODE_ENTER ||
+            keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+    }
+
     enum class CenterAction { SkipIntro, TogglePlayback, Ignore }
 
     /** OK while the Skip Intro prompt is showing skips; otherwise it pauses or plays. A held key never repeats the action. */

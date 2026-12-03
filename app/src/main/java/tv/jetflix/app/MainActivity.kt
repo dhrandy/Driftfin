@@ -172,6 +172,18 @@ fun JetflixRoot() {
         }
     }
 
+    // After an unexpected close, the next launch shows where the app stopped (class names and app
+    // code lines only - no server, account or login details). Dismiss clears it; a photo of it
+    // tells us exactly what broke. Held back while What's New is up so the two cards never stack.
+    var crashNote by remember { mutableStateOf(CrashNote.read(context)) }
+    val crashText = crashNote
+    if (crashText != null && !showWhatsNew && !whatsNewReplay) {
+        CrashNoteDialog(crashText) {
+            CrashNote.clear(context)
+            crashNote = null
+        }
+    }
+
     val userName = session?.userName
     val onSignOut = {
         // Switch profile: leaves other saved profiles in place so they can be picked again without a password.
@@ -406,6 +418,30 @@ private fun <VM : androidx.lifecycle.ViewModel> viewModelFactory(create: () -> V
         }
     }
 
+
+/** The last crash's sanitized note, shown once after an unexpected close; Dismiss clears it. */
+@Composable
+fun CrashNoteDialog(note: String, onDismiss: () -> Unit) {
+    val dismissFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.foundation.layout.Column(
+            Modifier
+                .background(androidx.compose.ui.graphics.Color(0xFF222222), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                .padding(32.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+        ) {
+            androidx.tv.material3.Text("Driftfin closed unexpectedly last time", style = tv.jetflix.app.ui.theme.JetflixType.sectionTitle, color = androidx.compose.ui.graphics.Color.White)
+            androidx.tv.material3.Text(
+                "This note stays on the TV and has no server or login details. A photo of it helps us fix the break:",
+                style = tv.jetflix.app.ui.theme.JetflixType.body,
+                color = androidx.compose.ui.graphics.Color(0xFFB0B0B0),
+            )
+            androidx.tv.material3.Text(note.take(700), style = tv.jetflix.app.ui.theme.JetflixType.caption, color = androidx.compose.ui.graphics.Color(0xFFFF6E40))
+            androidx.tv.material3.Button(onClick = onDismiss, modifier = Modifier.focusRequester(dismissFocus)) { androidx.tv.material3.Text("Dismiss") }
+        }
+    }
+    LaunchedEffect(Unit) { repeat(10) { try { dismissFocus.requestFocus(); return@LaunchedEffect } catch (_: Exception) { kotlinx.coroutines.delay(60) } } }
+}
 
 /** "Exit Driftfin?" with Cancel focused first, so a stray OK press never leaves the app. */
 @Composable

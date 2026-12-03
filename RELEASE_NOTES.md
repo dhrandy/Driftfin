@@ -4,6 +4,13 @@ Each build lists its real changes here. The CI release workflow copies the secti
 matching the build tag onto the GitHub release page and appends the standard
 automated-build footer.
 
+## build-67
+
+Changes:
+- Fix: the OK key release during playback is now fully used up inside the player, so it can never slip through and trigger something else by accident.
+- Fix: on a TV that can't draw the pause visual effects (grayscale/blur), the effect is skipped instead of risking the app closing when you pause.
+- New: if the app ever closes on its own, the next launch shows a short note about where it stopped - class names only, no server or login details, and it never leaves the TV. Dismiss it with OK; a photo of it tells us exactly what broke.
+
 ## build-66
 
 Changes:

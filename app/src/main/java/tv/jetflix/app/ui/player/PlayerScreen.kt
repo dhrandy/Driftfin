@@ -526,17 +526,16 @@ fun PlayerScreen(
         onKey = { nativeEvent ->
             run {
                 if (nativeEvent.action == KeyEvent.ACTION_UP) {
-                    // A release the cast strip started: an armed OK opens the actor here (one press, one page) and is swallowed.
-                    return@run when (castKeys.onRelease(nativeEvent.keyCode)) {
-                        PlayerKeys.CastStep.Open -> {
-                            castIndex?.let { idx -> cast.getOrNull(idx)?.let { p ->
-                                if (p.Id != null) onOpenActor(p.Id, p.Name.orEmpty()) else guestPanel = p
-                            } }
-                            true
-                        }
-                        PlayerKeys.CastStep.Consume -> true
-                        else -> false
+                    // A release the cast strip started: an armed OK opens the actor here (one press, one page).
+                    // OK/Enter releases are always swallowed (see PlayerKeys.swallowRelease): the press was
+                    // handled in this box, and a release left to bubble can click a focused element elsewhere.
+                    val step = castKeys.onRelease(nativeEvent.keyCode)
+                    if (step == PlayerKeys.CastStep.Open) {
+                        castIndex?.let { idx -> cast.getOrNull(idx)?.let { p ->
+                            if (p.Id != null) onOpenActor(p.Id, p.Name.orEmpty()) else guestPanel = p
+                        } }
                     }
+                    return@run PlayerKeys.swallowRelease(nativeEvent.keyCode, step)
                 }
                 if (nativeEvent.action != KeyEvent.ACTION_DOWN) return@run false
                 lastInteraction = System.currentTimeMillis()
@@ -674,6 +673,9 @@ fun PlayerScreen(
                         playerViewRef = this
                     }
                 },
+                // The lifecycle observer above writes to this view on background/return; once the view
+                // is gone (effect toggle, leaving the player) it must stop being that target.
+                onRelease = { view -> if (playerViewRef === view) playerViewRef = null },
                 // Pause effects key off the SETTLED pause state (playWhenReady off + READY), not
                 // !isPlaying: a seek or buffering dip while playing is not a pause and must not
                 // flash black-and-white/blur for a split second (user report on skip-back, build 52).

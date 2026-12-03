@@ -17,6 +17,7 @@ class JetflixApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        CrashNote.install(this)
         repo = JellyfinRepository()
         tokenStore = TokenStore(this)
         tv.jetflix.app.data.AppSettings.init(this)

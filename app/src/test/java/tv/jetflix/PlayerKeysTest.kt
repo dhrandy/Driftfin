@@ -108,4 +108,19 @@ class PlayerKeysTest {
         assertFalse("OK during buffering must pause", player.playWhenReady)
         player.release()
     }
+
+    @Test fun okReleaseIsSwallowedWhenNothingArmed() {
+        // The pause/resume press is handled by the player; its release must not bubble to a
+        // focused element that clicks on Enter releases.
+        assertTrue(PlayerKeys.swallowRelease(KeyEvent.KEYCODE_DPAD_CENTER, null))
+        assertTrue(PlayerKeys.swallowRelease(KeyEvent.KEYCODE_ENTER, null))
+        assertTrue(PlayerKeys.swallowRelease(KeyEvent.KEYCODE_NUMPAD_ENTER, null))
+    }
+
+    @Test fun armedCastReleaseStillWinsAndOtherReleasesBubble() {
+        assertTrue(PlayerKeys.swallowRelease(KeyEvent.KEYCODE_DPAD_CENTER, PlayerKeys.CastStep.Open))
+        assertTrue(PlayerKeys.swallowRelease(KeyEvent.KEYCODE_BACK, PlayerKeys.CastStep.Consume))
+        assertFalse("a Back release with nothing armed still bubbles", PlayerKeys.swallowRelease(KeyEvent.KEYCODE_BACK, null))
+        assertFalse("direction releases keep bubbling", PlayerKeys.swallowRelease(KeyEvent.KEYCODE_DPAD_DOWN, null))
+    }
 }
