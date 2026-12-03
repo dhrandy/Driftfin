@@ -63,3 +63,14 @@ internal suspend fun loadPauseCast(
     val seriesId = item.SeriesId ?: own?.SeriesId ?: return emptyList()
     return credited(runCatching { api.getItem(seriesId, userId).body() }.getOrNull()).take(15)
 }
+
+/**
+ * LazyRow item key for one pause-cast card. The merged list can legitimately hold the same
+ * raw name twice: the merge keeps both a local credit and a TVMaze guest when their characters
+ * differ or either is blank (a look-alike is never silently deleted), and a server can list one
+ * person as both Actor and GuestStar. A name-only key then collides and LazyRow throws at
+ * composition - the app died the moment the pause overlay drew. The index keeps every key unique
+ * while the identity prefix keeps them stable across recompositions.
+ */
+fun pauseCastKey(index: Int, person: BaseItemPerson): String =
+    (person.Id ?: "${person.Name.orEmpty()}|${person.Role.orEmpty()}") + "#" + index

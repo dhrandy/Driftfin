@@ -9,6 +9,7 @@ automated-build footer.
 Changes:
 - Fix: the OK key release during playback is now fully used up inside the player, so it can never slip through and trigger something else by accident.
 - Fix: on a TV that can't draw the pause visual effects (grayscale/blur), the effect is skipped instead of risking the app closing when you pause.
+- Fix: pausing no longer closes the app on episodes where the same actor appears twice in the pause cast row (for example credited once by the server and once by the episode guest list). Both cards now show side by side.
 - New: if the app ever closes on its own, the next launch shows a short note about where it stopped - class names only, no server or login details, and it never leaves the TV. Dismiss it with OK; a photo of it tells us exactly what broke.
 
 ## build-66

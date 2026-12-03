@@ -1232,7 +1232,7 @@ fun PauseCastStrip(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             userScrollEnabled = false,
         ) {
-            itemsIndexed(cast, key = { _, p -> p.Id ?: p.Name ?: "" }) { i, p ->
+            itemsIndexed(cast, key = { i, p -> tv.jetflix.app.data.pauseCastKey(i, p) }) { i, p ->
                 val sel = selected == i
                 Column(
                     Modifier.width(96.dp)
