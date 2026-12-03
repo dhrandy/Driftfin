@@ -4,6 +4,11 @@ Each build lists its real changes here. The CI release workflow copies the secti
 matching the build tag onto the GitHub release page and appends the standard
 automated-build footer.
 
+## build-68
+
+Changes:
+- Fix: the pause screen re-applied the pause visual effect and restarted every cast photo on every refresh tick (once a second, four times a second with Skip Intro markers), which shows up as a fast judder or bounce in the pause menu on some TVs. The effect is now applied only when it actually changes, and photos load once per person.
+
 ## build-67
 
 Changes:

@@ -42,8 +42,12 @@ fun ArtImage(
         return
     }
     androidx.compose.runtime.LaunchedEffect(url) { PerfCounters.inc("imgLoads") }
-    val painter = rememberAsyncImagePainter(
-        model = ImageRequest.Builder(LocalContext.current)
+    // The request is remembered on the URL: a fresh builder every recomposition never equals the
+    // old one, so Coil restarted every image (and its crossfade) whenever the screen recomposed -
+    // a pause menu polling once a second re-faded every cast photo each second.
+    val imgContext = LocalContext.current
+    val request = androidx.compose.runtime.remember(url) {
+        ImageRequest.Builder(imgContext)
             .data(url)
             .crossfade(150)
             .listener(
@@ -51,8 +55,9 @@ fun ArtImage(
                 onError = { _, _ -> PerfCounters.inc("imgError") },
                 onSuccess = { _, r -> PerfCounters.inc("img" + PerfCounters.sourceName(r.dataSource)) },
             )
-            .build(),
-    )
+            .build()
+    }
+    val painter = rememberAsyncImagePainter(model = request)
     Image(painter = painter, contentDescription = contentDescription, modifier = modifier, alignment = alignment, contentScale = contentScale)
 }
 

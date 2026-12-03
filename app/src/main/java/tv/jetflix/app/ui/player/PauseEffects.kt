@@ -6,6 +6,7 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
 import androidx.media3.ui.PlayerView
+import java.util.WeakHashMap
 
 /** Optional effects on the video frame while paused: black-and-white and/or blur, each its own
  *  Settings toggle, both OFF by default (blur was a suspect in the TV scroll-stutter investigation,
@@ -52,10 +53,23 @@ object PauseEffects {
      *  instead of risking the pause key closing the app on a TV whose driver can't apply one. */
     @Volatile private var platformFailed = false
 
-    /** Applies (or clears) the pause effect on the player view. No-op below API 31. A device that
-     *  throws applying an effect loses the effect for the session, never the app. */
+    /** The effect signature last applied to each live view, so a recomposition that changed
+     *  nothing never re-sends the same RenderEffect. Re-applying a full-screen blur chain on every
+     *  poll (once a second while paused, four times a second with intro segments) makes some TVs
+     *  re-render the video layer each time - visible as a fast judder in the pause menu. */
+    private val applied = WeakHashMap<PlayerView, String>()
+
+    internal fun signature(paused: Boolean, s: State): String =
+        paused.toString() + "|" + s.grayscale + "|" + s.blurRadius + "|" + platformFailed
+
+    /** Applies (or clears) the pause effect on the player view. No-op below API 31, and a no-op
+     *  when the same effect is already on this view. A device that throws applying an effect
+     *  loses the effect for the session, never the app. */
     fun applyTo(view: PlayerView, paused: Boolean, s: State) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val sig = signature(paused, s)
+        if (applied[view] == sig) return
+        applied[view] = sig
         if (platformFailed) {
             runCatching { view.setRenderEffect(null) }
             return
