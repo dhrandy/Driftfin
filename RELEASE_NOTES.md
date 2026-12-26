@@ -4,6 +4,13 @@ Each build lists its real changes here. The CI release workflow copies the secti
 matching the build tag onto the GitHub release page and appends the standard
 automated-build footer.
 
+## build-69
+
+Changes:
+- Fix: opening the audio and subtitle menu while paused no longer leaves it behind the cast row. The menu takes the cast row's place, and the cast comes back when you close it.
+- New: the subtitle (CC) button on the remote opens the audio and subtitle menu.
+- Fix: the guest actor details panel now draws above the pause screen instead of under it.
+
 ## build-68
 
 Changes:

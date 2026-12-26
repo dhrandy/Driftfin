@@ -574,6 +574,8 @@ fun PlayerScreen(
                         }
                     }
                 }
+                // The remote's subtitle button leaves the cast row and falls through to open the menu below.
+                if (nativeEvent.keyCode == KeyEvent.KEYCODE_CAPTIONS) castIndex = null
                 castIndex?.let { idx ->
                     when (val step = castKeys.onPress(nativeEvent.keyCode, idx, cast.size)) {
                         is PlayerKeys.CastStep.Move -> castIndex = step.index
@@ -639,7 +641,7 @@ fun PlayerScreen(
                         }
                         true
                     }
-                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> {
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_CAPTIONS -> {
                         controlsVisible = true
                         panelOptions = TrackCycler.options(player)
                         panelIndex = panelOptions.indexOfFirst { it.selected }.coerceAtLeast(0)
@@ -655,7 +657,7 @@ fun PlayerScreen(
             }
         },
     ) {
-        // The video goes first so everything below (errors, up-next, the audio/subtitle panel) draws in front of it.
+        // The video goes first so everything below (errors, up-next, the overlay, the menus) draws in front of it.
         // Keyed on the surface kind: pause effects need a TextureView (see PauseEffects), which is a
         // different PlayerView instance, so toggling an effect recreates the surface once.
         key(pauseFx.textureSurface) {
@@ -713,18 +715,6 @@ fun PlayerScreen(
                 showCountdown = tv.jetflix.app.data.AppSettings.autoplayNext.value,
             )
         }
-        if (panelOpen) {
-            AudioSubtitlePanel(panelOptions, panelIndex, Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 48.dp))
-        }
-        guestPanel?.let { g ->
-            GuestPersonPanel(
-                person = g,
-                episodeLabel = listOfNotNull(item.episodeLabel(), item.Name).joinToString(" \u00b7 "),
-                imageUrl = g.RemoteImageUrl ?: repo.personImageUrl(g),
-                bio = guestBio,
-                scroll = guestScroll,
-            )
-        }
         trackToast?.let { msg ->
             LaunchedEffect(msg) { delay(2_500); if (trackToast == msg) trackToast = null }
             androidx.tv.material3.Text(
@@ -744,10 +734,24 @@ fun PlayerScreen(
             positionTicks = positionTicks, bufferedTicks = bufferedTicks, durationTicks = durationTicks,
             nextEpisode = nextEp,
             infoVisible = pauseInfoOn,
-            castVisible = PlayerKeys.castReady(isPausedNow, true, pauseCastOn, cast.size),
+            // The open audio/subtitle menu takes the cast row's place.
+            castVisible = !panelOpen && PlayerKeys.castReady(isPausedNow, true, pauseCastOn, cast.size),
             // TVMaze fallback people have no Jellyfin image; theirs comes from TVMaze directly.
             cast = cast, castSelected = castIndex, personImageUrl = { p -> p.RemoteImageUrl ?: repo.personImageUrl(p) },
         )
+        // Menus come after the overlay so its pause dim and gradients can't paint over them.
+        if (panelOpen) {
+            AudioSubtitlePanel(panelOptions, panelIndex, Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 48.dp))
+        }
+        guestPanel?.let { g ->
+            GuestPersonPanel(
+                person = g,
+                episodeLabel = listOfNotNull(item.episodeLabel(), item.Name).joinToString(" \u00b7 "),
+                imageUrl = g.RemoteImageUrl ?: repo.personImageUrl(g),
+                bio = guestBio,
+                scroll = guestScroll,
+            )
+        }
     }
 }
 
